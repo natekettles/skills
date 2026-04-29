@@ -531,6 +531,23 @@ Begin implementing the phase:
 3. Follow the "Always Works" philosophy - test as you go
 4. Document decisions in PROGRESS.md as you make them
 
+### Step 7.5: Runtime / Visual Verification (mandatory before marking complete)
+
+"Done" means observed-working, not "I wrote the code that should do it." Tool-success messages and PostToolUse hook confirmations tell you a file was written, not that it renders correctly. Before marking a phase complete in Step 8, you must independently verify the change at runtime — through whichever of these channels is appropriate for the phase:
+
+1. **User-facing UI changes** — render the affected surface and capture a screenshot. Pick the lightest-weight tool that actually shows the rendered result:
+   - Web pages / dev servers → Chrome MCP (`mcp__claude-in-chrome__navigate` + `mcp__claude-in-chrome__read_page`) or a Claude-Preview MCP if available. If those aren't available, fall through to a browser-harness skill or headless Playwright.
+   - Native macOS / iOS apps → build, launch, and capture via the computer-use MCP (`mcp__computer-use__screenshot`, requesting access first). For iOS, use the simulator. For Mac, run the actual app.
+   - HTML artifacts / docs / decks / exported files → open the file and inspect the rendering, confirming any external resources (images, stylesheets, fetched data) actually resolve in the rendering context, not just on disk.
+   - CLI / API / library work → execute the affected command or hit the endpoint, capture stdout/stderr, and confirm the observable output matches the phase's success criteria.
+2. **Tests** — for any phase whose success criteria reference automated tests, run the relevant test target (unit, integration, snapshot, screenshot). Paste the actual pass/fail count into PROGRESS.md, not a paraphrase.
+3. **Both light and dark mode** when the phase touches visual design — a screenshot in only one theme is half a verification.
+4. **Console / log inspection** when a runtime is involved — sample the browser console, the preview console logs, or platform-equivalent log output for unhandled errors.
+
+If verification is genuinely impossible (no browser MCP available, no simulator, can't run the affected code in this environment), state that explicitly in PROGRESS.md: *"Built but unverified — reason: ..."* — and surface it in the Step 9 next-step message so the user knows what's outstanding. Never imply success you haven't observed.
+
+Record what you verified directly in PROGRESS.md under a **Verification** subsection for the phase: which channel(s) you used, the result, and a path/URL to any screenshot saved.
+
 ### Step 8: Update Progress Document
 
 As you work, update `docs/{name}/PROGRESS.md`:
@@ -541,10 +558,11 @@ As you work, update `docs/{name}/PROGRESS.md`:
 - List files changed
 - Add architectural decisions
 - Update the session log with today's work
+- Add the **Verification** subsection produced in Step 7.5 (channels used, result, screenshot/log paths)
 
 Update the phase status:
 - "In Progress" when starting
-- "Completed" when all tasks done and success criteria met
+- "Completed" when all tasks done, success criteria met, **and Step 7.5 verification has been performed and recorded**
 
 ### Step 9: Next Step
 
@@ -654,6 +672,9 @@ A key purpose of this workflow is preventing scope creep:
 
 When implementing phases:
 - Test changes as you make them
-- Don't assume code works - verify it
+- Don't assume code works — verify it. "Verify" means observed-working through the appropriate channel (rendered screenshot, executed test, hit endpoint), not "I wrote the code that should do it."
+- Tool-success messages and PostToolUse hook confirmations are not verification — they confirm the file was written, not that the change renders or runs correctly.
 - If something doesn't work, fix it before moving on
 - The goal is working software, not just written code
+
+Step 7.5 of the `phase` subcommand is the enforcement point — every phase must produce a recorded **Verification** entry in PROGRESS.md before its status flips to Completed.
