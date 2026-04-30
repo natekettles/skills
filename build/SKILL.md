@@ -15,6 +15,16 @@ This command manages a 4-phase feature development workflow for building major f
 
 **Arguments provided:** $ARGUMENTS
 
+### Auto-mode override
+
+This skill overrides auto-mode's "prefer assumptions over questions" guidance. The whole point of `/build` is to validate assumptions before writing code - silent assumptions are exactly what this workflow exists to prevent.
+
+Rules when auto-mode is active:
+- You MUST still call AskUserQuestion at every decision point this skill prescribes (feature name, scope, phase size, ambiguities, existing-doc handling, etc.).
+- To keep it cheap: always pre-compute your recommendation and label that option `Recommended: <choice>` in the AskUserQuestion `label` field. Put your reasoning in the `description`. The user can then one-click through.
+- Routine mechanical work (reading files, running searches, writing the doc once decisions are made) still proceeds without asking - auto-mode applies there as normal.
+- If a decision is genuinely low-stakes and reversible (e.g. minor wording in a doc you're about to write), you may skip the Ask. Anything that shapes scope, approach, or phase boundaries must be asked.
+
 ### Argument Parsing
 
 Parse the first word of $ARGUMENTS to determine the subcommand:
@@ -618,6 +628,8 @@ Throughout all phases, use AskUserQuestion whenever:
 - You need to validate an assumption
 - A decision will significantly impact the implementation
 - You're unsure about scope or priority
+
+This applies even in auto-mode - see the **Auto-mode override** section near the top. Pre-compute a recommendation and label that option `Recommended: <choice>` so the user can one-click through.
 
 ### Deep Research Expectations
 
